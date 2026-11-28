@@ -38,6 +38,9 @@ More in [Screenshots](#screenshots). Jump to [Install](#install).
 
 Previews 30 to 40 (companion 1.9.0 bundled):
 
+- **Preview 47**: on the home's **Open** view, a Herdr or Herdr app
+  space names the agents in it ("3 agents: Release & Ops, Contratos"),
+  the ones that need you first, instead of only counting them.
 - **Preview 46**: on the Herdr app, **New agent** in the connect picker
   starts a new space with an agent (name, folder, agent and a first
   message) on that machine, through the app on your computer. Agents you
