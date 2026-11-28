@@ -881,15 +881,49 @@ String tmuxDetails(TmuxSessionInfo session, {DateTime? now}) {
   return '$windows · active $ago';
 }
 
-/// "1 agent · 2 tabs" for a Herdr workspace.
+/// What a Herdr workspace (or Herdr app space) holds: its agents by name,
+/// as Herdr's and the Herdr app's sidebars name them ("3 agents: Release
+/// & Ops, Contratos, Code quality"; one agent: just its name), else
+/// "1 agent · 2 tabs" when none has a name of its own (CON-138).
 String herdrDetails(HomeBoardWorkspace workspace) {
+  final names = herdrAgentNames(workspace);
   final panes = workspace.panes.length;
+  if (names.isNotEmpty) {
+    return panes == 1 ? names.single : '$panes agents: ${names.join(', ')}';
+  }
   final tabs = workspace.workspace.tabCount;
   final details = [
     if (panes > 0) panes == 1 ? '1 agent' : '$panes agents',
     if (tabs > 0) tabs == 1 ? '1 tab' : '$tabs tabs',
   ].join(' · ');
   return details.isEmpty ? 'Not open in the app' : details;
+}
+
+/// The names of [workspace]'s agents (their pane titles), the ones that
+/// need you first so a cut-off line still shows them, once each. An empty
+/// title, the workspace's own name (what an unnamed Herdr app terminal
+/// falls back to) and a bare program name ("claude") are not names.
+List<String> herdrAgentNames(HomeBoardWorkspace workspace) {
+  bool same(String a, String b) => a.toLowerCase() == b.toLowerCase();
+  final panes = [...workspace.panes.indexed]
+    ..sort((a, b) {
+      final byState = homeBoardPriority(
+        a.$2.agent.state,
+      ).compareTo(homeBoardPriority(b.$2.agent.state));
+      return byState != 0 ? byState : a.$1.compareTo(b.$1);
+    });
+  final names = <String>[];
+  for (final (_, pane) in panes) {
+    final name = pane.title.trim();
+    if (name.isEmpty ||
+        same(name, workspace.label) ||
+        same(name, pane.agent.kind) ||
+        names.any((other) => same(other, name))) {
+      continue;
+    }
+    names.add(name);
+  }
+  return names;
 }
 
 /// Pill marking a tmux session another client is attached to.
