@@ -323,6 +323,68 @@ void main() {
     });
   });
 
+  group('herdrDetails', () {
+    HomeBoardWorkspace space(String label, List<(String, String)> agents) =>
+        HomeBoardWorkspace(
+          workspace: HerdrWorkspaceInfo(
+            id: 'w',
+            label: label,
+            tabCount: agents.length,
+          ),
+          panes: [
+            for (final (index, (name, kind)) in agents.indexed)
+              HomeBoardPane(
+                agent: AgentInfo(
+                  id: 't$index',
+                  name: name,
+                  kind: kind,
+                  state: AgentAttentionState.finished,
+                  pane: 't$index',
+                ),
+              ),
+          ],
+        );
+
+    test('names a Herdr app space\'s agents, not the space twice', () {
+      // An unnamed terminal's title falls back to its space's name.
+      expect(
+        herdrDetails(
+          space('TheCalendar', [
+            ('TheCalendar', 'claude-code'),
+            ('TC · Release & Ops', 'claude-code'),
+            ('TC · Contratos', 'claude-code'),
+          ]),
+        ),
+        '3 agents: TC · Release & Ops, TC · Contratos',
+      );
+      expect(
+        herdrDetails(space('Ops', [('Deploying images', 'claude')])),
+        'Deploying images',
+      );
+    });
+
+    test('counts when no agent has a name of its own', () {
+      expect(
+        herdrDetails(
+          space('Ops', [
+            ('Ops', 'claude'),
+            ('claude', 'claude'),
+            ('', 'codex'),
+          ]),
+        ),
+        '3 agents · 3 tabs',
+      );
+      expect(herdrDetails(space('Ops', [])), 'Not open in the app');
+    });
+
+    test('a name shared by two agents shows once', () {
+      expect(
+        herdrDetails(space('Ops', [('Review', 'claude'), ('review', 'codex')])),
+        '2 agents: Review',
+      );
+    });
+  });
+
   group('DormantWorkspaceTile', () {
     testWidgets('names the workspace and counts its agents by state', (
       tester,
@@ -349,7 +411,8 @@ void main() {
         ),
       );
       expect(find.text('TheCalendar'), findsOneWidget);
-      expect(find.text('3 agents · 3 tabs'), findsOneWidget);
+      // Its agents by name, the one that needs you first (CON-138).
+      expect(find.text('3 agents: agent 2, agent 0, agent 1'), findsOneWidget);
       expect(find.text('Needs input'), findsOneWidget);
       expect(find.text('Working ×2'), findsOneWidget);
       await tester.tap(find.text('TheCalendar'));

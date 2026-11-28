@@ -190,7 +190,7 @@ void main() {
     expect(
       find.descendant(
         of: dormant('w1'),
-        matching: find.text('2 agents · 2 tabs'),
+        matching: find.text('2 agents: Proofing PR 398, Deploying images'),
       ),
       findsOneWidget,
     );
